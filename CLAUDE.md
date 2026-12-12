@@ -35,3 +35,4 @@ One skill per repeated job. Each says its steps, what it reads, what it writes, 
 - `test-data`: test data with the edge cases and the expected result, never from production.
 - `knowledge-refresh`: the knowledge of the project against the code and the data, as proposals.
 - `migration`: an old estate inventoried, rated and planned into waves.
+- `manual`: a manual for one tool or topic, written for the stack of the project, every command checked.

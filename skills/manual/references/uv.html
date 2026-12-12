@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual: uv for the data engineer</title>
+<style>
+@font-face{font-family:'Bricolage Grotesque';font-weight:200 800;font-display:block;src:url('fonts/BricolageGrotesque-700.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:block;src:url('fonts/JetBrainsMono-500.woff2') format('woff2');}
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0f0a1e;--plate:#1a1230;--ink:#ece7f8;--ink-2:rgba(236,231,248,.72);--ink-3:rgba(236,231,248,.5);--line:rgba(236,231,248,.14);--line-2:rgba(236,231,248,.08);
+  --purple:#8a63f2;--purple-soft:#c9b8ff;--red:#ff8a73;--orange:#ffa657;--green:#5fe3a1;}
+html{background:var(--bg);font-size:20px;}
+body{font-family:'Bricolage Grotesque',sans-serif;font-weight:400;color:var(--ink);background:var(--bg);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased;}
+code,pre,.m,.st,.mk,.kicker,.n,.l{font-family:'JetBrains Mono',monospace;font-variant-ligatures:none;}
+main{max-width:1200px;margin:0 auto;padding:64px 48px 160px;}
+p,li,.lead,.note{text-wrap:pretty;}
+a{color:var(--purple-soft);text-decoration-color:rgba(201,184,255,.4);text-underline-offset:3px;}
+
+/* head */
+.kicker{display:flex;align-items:center;gap:14px;font-weight:600;font-size:.9rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);}
+.kicker .ver{color:var(--purple-soft);border:1px solid rgba(201,184,255,.45);border-radius:8px;padding:4px 10px;letter-spacing:.06em;text-transform:none;}
+h1{margin-top:14px;font-size:2.8rem;font-weight:800;letter-spacing:-.02em;line-height:1.05;}
+.lead{margin-top:18px;font-size:1.25rem;line-height:1.45;max-width:1040px;}
+.facts{margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.fact{padding:18px 18px 18px 0;}
+.fact + .fact{border-left:1px solid var(--line);padding-left:20px;}
+.fact .l{font-weight:600;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);}
+.fact .v{margin-top:6px;font-size:1.1rem;font-weight:700;line-height:1.3;}
+.fact .v .m{font-weight:600;color:var(--purple-soft);font-size:1rem;}
+.legend{margin-top:22px;display:grid;row-gap:8px;font-size:.9rem;color:var(--ink-2);}
+.legend div{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:baseline;}
+
+/* the state of a check */
+.st{display:inline-block;font-weight:600;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;line-height:1;padding:5px 9px;border-radius:7px;border:1px solid;white-space:nowrap;justify-self:start;}
+.st.ran,.mk.ran{color:var(--green);border-color:rgba(95,227,161,.5);}
+.st.parsed,.mk.parsed{color:var(--purple-soft);border-color:rgba(201,184,255,.5);}
+.st.unchecked,.mk.unchecked{color:var(--orange);border-color:rgba(255,166,87,.55);}
+.mk{display:inline-block;font-weight:600;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;line-height:1;padding:3px 6px;border-radius:6px;border:1px solid;vertical-align:.16em;white-space:nowrap;}
+
+/* contents */
+nav.toc{margin-top:44px;padding:22px 26px;border:1px solid var(--line);border-radius:14px;}
+nav.toc .l{font-weight:600;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);}
+nav.toc ol{margin-top:12px;list-style:none;columns:3;column-gap:32px;counter-reset:toc;}
+nav.toc li{counter-increment:toc;padding:3px 0;break-inside:avoid;}
+nav.toc li::before{content:counter(toc,decimal-leading-zero);font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--purple-soft);margin-right:12px;}
+nav.toc a{color:var(--ink);text-decoration:none;}
+nav.toc a:hover{color:var(--purple-soft);}
+
+/* sections */
+section{margin-top:88px;}
+section > header{display:flex;align-items:baseline;gap:20px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:22px;}
+section > header .n{font-weight:600;font-size:1.05rem;color:var(--purple-soft);letter-spacing:.1em;}
+section > header h2{font-size:1.75rem;font-weight:700;letter-spacing:-.015em;line-height:1.15;}
+h3{margin-top:38px;font-size:1.2rem;font-weight:700;letter-spacing:-.01em;}
+p{max-width:1000px;margin-top:14px;}
+h3 + p{margin-top:8px;}
+code{font-size:.86em;color:var(--purple-soft);background:rgba(138,99,242,.12);border-radius:6px;padding:1px 6px;white-space:nowrap;}
+
+/* code blocks */
+.code{margin-top:18px;background:var(--plate);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+.code .bar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line-2);}
+.code .lbl{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--ink-3);}
+.code .why{font-size:.8rem;color:var(--ink-2);}
+.code button{margin-left:auto;cursor:pointer;background:transparent;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line);border-radius:7px;padding:5px 10px;}
+.code button:hover{color:var(--ink);border-color:var(--ink-3);}
+.code button.done{color:var(--green);border-color:rgba(95,227,161,.5);}
+.code pre{padding:16px 20px 18px;font-size:.85rem;line-height:1.6;color:var(--ink);white-space:pre-wrap;word-break:break-word;}
+.code pre .c{color:var(--ink-3);}
+
+/* notes */
+.note{margin-top:20px;max-width:1000px;padding:14px 20px;border-left:3px solid var(--purple);background:rgba(138,99,242,.08);border-radius:0 10px 10px 0;}
+.note.warn{border-left-color:var(--orange);background:rgba(255,166,87,.07);}
+.note b{font-weight:700;}
+.pc{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1000px;}
+.pc > div{border:1px solid var(--line);border-radius:12px;padding:14px 18px;}
+.pc .l{font-weight:600;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;}
+.pc .pro .l{color:var(--green);} .pc .con .l{color:var(--orange);}
+.pc p{margin-top:6px;}
+
+/* tables */
+table.t{margin-top:18px;width:100%;border-collapse:collapse;}
+.t th{font-size:.8rem;font-weight:600;color:var(--ink-3);text-align:left;padding:0 24px 10px 0;border-bottom:1px solid var(--line);letter-spacing:.02em;}
+.t td{padding:10px 24px 10px 0;border-bottom:1px solid var(--line-2);vertical-align:baseline;line-height:1.45;}
+.t td:last-child,.t th:last-child{padding-right:0;}
+.t td.k{font-weight:700;}
+.t td code{white-space:normal;}
+.t.cheat td:first-child{width:44%;}
+.t.cheat td:last-child code{white-space:nowrap;}
+.t.pit td:first-child{width:24%;}
+.t.pit td:nth-child(2){width:42%;color:var(--ink-2);}
+
+/* checks */
+.tiles{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 18px;}
+.tile .v{margin-top:8px;font-size:2rem;font-weight:800;line-height:1;}
+.tile.ran .v{color:var(--green);} .tile.parsed .v{color:var(--purple-soft);} .tile.unchecked .v{color:var(--orange);}
+.tile p{margin-top:8px;font-size:.85rem;color:var(--ink-2);}
+ul.src{margin-top:16px;list-style:none;display:grid;row-gap:10px;max-width:1000px;}
+ul.src li{padding-left:22px;position:relative;}
+ul.src li::before{content:'';position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--purple);}
+footer{margin-top:72px;padding-top:16px;border-top:1px solid var(--line);font-size:.85rem;color:var(--ink-3);}
+
+/* print: light, A4, no buttons */
+@page{size:A4;margin:15mm 14mm 17mm;}
+@media print{
+  :root{--bg:#fff;--plate:#f5f3fa;--ink:#1c1530;--ink-2:#4b4462;--ink-3:#6d6685;--line:#d6d0e6;--line-2:#e9e5f2;
+    --purple:#6a45d9;--purple-soft:#4f2fb5;--red:#c4472f;--orange:#a85a08;--green:#15774a;}
+  html{font-size:10pt;}
+  html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  main{max-width:none;padding:0;}
+  h1{font-size:2.5rem;}
+  section{margin-top:28px;}
+  .code button{display:none;}
+  .code,.note,.pc,.tile,tr,.facts,.legend{break-inside:avoid;}
+  section > header,h3{break-after:avoid;}
+  nav.toc{break-inside:avoid;}
+  nav.toc a{color:var(--ink);}
+  ul.src a::after{content:"  " attr(href);font-family:'JetBrains Mono',monospace;font-size:.8em;color:var(--ink-3);}
+}
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker">manual <span class="ver">uv 0.13.10</span></div>
+<h1>uv for the data engineer</h1>
+<p class="lead">One program for the packages, the virtual environments, the Python versions, the lockfile and the command line tools of a Python project. Written for the sales pipeline: a wheel built for Databricks, the CI on Azure DevOps, the laptops on Windows.</p>
+
+<div class="facts">
+  <div class="fact"><div class="l">Written for</div><div class="v"><span class="m">uv 0.13.10</span></div></div>
+  <div class="fact"><div class="l">Checked</div><div class="v">2026-12-12, Windows 11, offline</div></div>
+  <div class="fact"><div class="l">Code blocks</div><div class="v">8 ran · 13 parsed · 6 unchecked</div></div>
+  <div class="fact"><div class="l">Reader</div><div class="v">the data engineers of the sales pipeline</div></div>
+</div>
+
+<div class="legend">
+  <div><span class="st ran">ran</span><span>ran offline on a throwaway project, and gave what the page shows</span></div>
+  <div><span class="st parsed">parsed</span><span>the command and its flags are in the help of uv 0.13.10, not run: it needs the network or changes the machine</span></div>
+  <div><span class="st unchecked">unchecked</span><span>from the documentation only, with the reason beside it</span></div>
+</div>
+
+<nav class="toc">
+  <div class="l">Contents</div>
+  <ol>
+    <li><a href="#what">What it is</a></li>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#workflow">The daily workflow</a></li>
+    <li><a href="#files">The files</a></li>
+    <li><a href="#python">Python versions</a></li>
+    <li><a href="#choices">The choices</a></li>
+    <li><a href="#databricks">In this project: Databricks</a></li>
+    <li><a href="#azure">In this project: Azure DevOps</a></li>
+    <li><a href="#migration">Migration from requirements.txt</a></li>
+    <li><a href="#cheat">The cheat sheet</a></li>
+    <li><a href="#pitfalls">The pitfalls</a></li>
+    <li><a href="#smoke">The smoke test</a></li>
+    <li><a href="#checks">The checks</a></li>
+    <li><a href="#sources">The sources</a></li>
+  </ol>
+</nav>
+
+<!-- 01 -->
+<section id="what">
+  <header><span class="n">01</span><h2>What it is</h2></header>
+  <p>uv is one program, written in Rust by Astral, the makers of Ruff. It replaces the set of tools a Python project used to need: pip, venv, pyenv, pip-tools, Poetry and pipx. It downloads in parallel into one global cache, and Astral puts it at 10 to 100 times faster than pip <span class="mk unchecked">unchecked</span>.</p>
+  <div class="note"><b>The mental model.</b> <code>pyproject.toml</code> is what you want, <code>uv.lock</code> is exactly what you got, and <code>.venv</code> is the result, rebuilt from the lock. Nobody edits <code>.venv</code> by hand.</div>
+  <table class="t">
+    <tr><th>Task</th><th>Before</th><th>With uv</th></tr>
+    <tr><td class="k">Install a package</td><td><code>pip install</code></td><td><code>uv add</code> in a project, <code>uv pip install</code> outside one</td></tr>
+    <tr><td class="k">Virtual environment</td><td><code>python -m venv .venv</code></td><td><code>uv venv</code>, or on its own with <code>uv sync</code></td></tr>
+    <tr><td class="k">Python versions</td><td>pyenv</td><td><code>uv python install 3.12</code></td></tr>
+    <tr><td class="k">Lockfile</td><td>pip-tools, <code>poetry.lock</code></td><td><code>uv.lock</code></td></tr>
+    <tr><td class="k">Project</td><td>Poetry</td><td><code>uv init</code>, <code>uv add</code>, <code>uv sync</code></td></tr>
+    <tr><td class="k">Command line tools</td><td>pipx</td><td><code>uvx</code>, <code>uv tool install</code></td></tr>
+    <tr><td class="k">Build a wheel</td><td><code>python -m build</code></td><td><code>uv build</code></td></tr>
+  </table>
+  <div class="pc">
+    <div class="pro"><div class="l">Pros</div><p>Speed, one tool, the same environment on every machine, and Python installed without admin rights.</p></div>
+    <div class="con"><div class="l">Cons</div><p>Still 0.x: a minor version can change behaviour, so the CI pins the version of uv.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="install">
+  <header><span class="n">02</span><h2>Install</h2></header>
+  <p>Install it with the standalone installer, so that <code>uv self update</code> works. Installed with pip, uv lives inside one Python, which defeats the point.</p>
+  <div class="code"><div class="bar"><span class="lbl">PowerShell · Windows</span><span class="st unchecked">unchecked</span><span class="why">downloads from the network</span><button>copy</button></div>
+<pre><span class="c"># the standalone installer</span>
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+<span class="c"># or with winget</span>
+winget install --id=astral-sh.uv -e</pre></div>
+  <div class="code"><div class="bar"><span class="lbl">bash · Linux, macOS, WSL</span><span class="st unchecked">unchecked</span><span class="why">downloads from the network</span><button>copy</button></div>
+<pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre></div>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">uv --version ran; self update was not run, it changes the machine</span><button>copy</button></div>
+<pre>uv --version      <span class="c"># uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)</span>
+uv self update    <span class="c"># the standalone installer only</span></pre></div>
+  <p>Tab completion in PowerShell: add this line to <code>$PROFILE</code>.</p>
+  <div class="code"><div class="bar"><span class="lbl">PowerShell · $PROFILE</span><span class="st ran">ran</span><span class="why">in one session, $PROFILE left alone</span><button>copy</button></div>
+<pre>(&amp; uv generate-shell-completion powershell) | Out-String | Invoke-Expression</pre></div>
+</section>
+
+<!-- 03 -->
+<section id="workflow">
+  <header><span class="n">03</span><h2>The daily workflow</h2></header>
+  <p>A normal day is four commands: <code>init</code>, <code>add</code>, <code>sync</code>, <code>run</code>. You do not activate the environment: <code>uv run</code> creates it when it is missing and checks it against the lock before every run.</p>
+
+  <h3>1. A new project</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st ran">ran</span><button>copy</button></div>
+<pre>uv init sales_pipeline --package --python 3.12
+cd sales_pipeline</pre></div>
+  <p><code>--package</code> gives the <code>src/sales_pipeline/</code> layout and a build backend, which a wheel for Databricks needs. Without it you get a flat application project. <code>uv init</code> also starts a git repository and writes a <code>.gitignore</code> with <code>.venv</code>, <code>dist/</code> and <code>__pycache__/</code> <span class="mk ran">ran</span>.</p>
+
+  <h3>2. Dependencies</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">what it writes to pyproject.toml ran with --frozen; resolving needs the network</span><button>copy</button></div>
+<pre>uv add pandas "pydantic&gt;=2.7"            <span class="c"># runtime</span>
+uv add --dev pytest ruff chispa          <span class="c"># dev only</span>
+uv add --group spark "pyspark==3.5.*"    <span class="c"># a group of your own</span>
+uv remove pandas</pre></div>
+  <p>Every <code>uv add</code> updates <code>pyproject.toml</code>, <code>uv.lock</code> and <code>.venv</code> together. Quote a version with <code>&gt;</code>, <code>&lt;</code> or <code>*</code> in it, or the shell reads it first.</p>
+
+  <h3>3. Sync, after a git pull</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st ran">ran</span><button>copy</button></div>
+<pre>uv sync              <span class="c"># rebuilds .venv from uv.lock, with the dev group</span>
+uv sync --locked     <span class="c"># fails when uv.lock does not match pyproject.toml: the CI uses this</span>
+uv sync --no-dev     <span class="c"># without the dev group: production</span></pre></div>
+
+  <h3>4. Run</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">the entry point ran; pytest and ipython need the network</span><button>copy</button></div>
+<pre>uv run sales-pipeline             <span class="c"># the entry point from [project.scripts]</span>
+uv run pytest -q
+uv run --with ipython ipython     <span class="c"># one package for this run only, not added to the project</span></pre></div>
+
+  <h3>5. Upgrades</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">they ask the package index, so they need the network</span><button>copy</button></div>
+<pre>uv lock --upgrade-package pandas    <span class="c"># one package</span>
+uv lock --upgrade                   <span class="c"># everything, with care</span>
+uv tree --outdated                  <span class="c"># what could be upgraded</span></pre></div>
+</section>
+
+<!-- 04 -->
+<section id="files">
+  <header><span class="n">04</span><h2>The files</h2></header>
+  <p>Commit <code>pyproject.toml</code>, <code>uv.lock</code> and <code>.python-version</code>. The lock is one file for every platform: the same <code>uv.lock</code> serves Windows on the laptop and Linux in the CI <span class="mk unchecked">unchecked</span>.</p>
+  <table class="t">
+    <tr><th>File</th><th>What it is</th><th>Commit</th></tr>
+    <tr><td><code>pyproject.toml</code></td><td>what you want: the dependencies, the groups, the settings</td><td>yes</td></tr>
+    <tr><td><code>uv.lock</code></td><td>exactly what you got, generated by uv</td><td>yes, never edited by hand</td></tr>
+    <tr><td><code>.python-version</code></td><td>the Python of the project, written by <code>uv python pin</code></td><td>yes</td></tr>
+    <tr><td><code>.venv/</code></td><td>the environment, rebuilt from the lock</td><td>no</td></tr>
+    <tr><td><code>dist/</code></td><td>the built wheels</td><td>no</td></tr>
+  </table>
+  <p>The <code>pyproject.toml</code> of the sales pipeline, after <code>uv init --package</code>, a few <code>uv add</code> and one change by hand:</p>
+  <div class="code"><div class="bar"><span class="lbl">pyproject.toml</span><span class="st parsed">parsed</span><span class="why">uv loads every key without a warning; locking it needs the network</span><button>copy</button></div>
+<pre>[project]
+name = "sales-pipeline"
+version = "0.1.0"
+requires-python = "&gt;=3.12,&lt;3.13"
+dependencies = [
+    "pandas&gt;=2.2",
+    "pydantic&gt;=2.7",
+]
+
+[dependency-groups]
+dev = ["pytest&gt;=8", "ruff&gt;=0.8", "chispa&gt;=0.10"]
+spark = ["pyspark==3.5.*"]
+
+[project.scripts]
+sales-pipeline = "sales_pipeline:main"
+
+[build-system]
+requires = ["uv_build&gt;=0.13.10,&lt;0.14.0"]
+build-backend = "uv_build"</pre></div>
+  <p>The change by hand is the upper bound. <code>uv init</code> writes <code>requires-python = "&gt;=3.12"</code> <span class="mk ran">ran</span>, and <code>&lt;3.13</code> keeps the project on the Python of the cluster. No <code>default-groups</code> setting is needed: <code>uv sync</code> installs the <code>dev</code> group by default <span class="mk ran">ran</span>.</p>
+  <table class="t">
+    <tr><th>Where</th><th>What for</th><th>In the wheel <span class="mk ran">ran</span></th></tr>
+    <tr><td><code>dependencies</code></td><td>the libraries the code needs at run time</td><td>yes</td></tr>
+    <tr><td><code>[project.optional-dependencies]</code></td><td>optional features for the users of the package: <code>pip install x[excel]</code></td><td>yes, as an extra</td></tr>
+    <tr><td><code>[dependency-groups]</code></td><td>dev, the tests, the local Spark</td><td>no, only on the laptop and in the CI</td></tr>
+  </table>
+  <div class="note"><b>The rule for the data engineer.</b> <code>pyspark</code> and <code>databricks-connect</code> go into a group, never into <code>dependencies</code>. The cluster has its own Spark, and a wheel that depends on <code>pyspark</code> can overwrite it or block the install <span class="mk unchecked">unchecked</span>.</div>
+  <p><code>uv.lock</code> is generated. Never edit it by hand: on a merge conflict, resolve <code>pyproject.toml</code> and run <code>uv lock</code>.</p>
+</section>
+
+<!-- 05 -->
+<section id="python">
+  <header><span class="n">05</span><h2>Python versions</h2></header>
+  <p>uv downloads and installs Python itself, without admin rights and without pyenv. The version of the project lives in <code>.python-version</code> and <code>requires-python</code>, and for Databricks it is the version of your runtime, not the newest one.</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">list and pin ran; install and --python 3.11 were not run, they download</span><button>copy</button></div>
+<pre>uv python list                   <span class="c"># available and installed</span>
+uv python install 3.12 3.11      <span class="c"># install</span>
+uv python pin 3.12               <span class="c"># writes .python-version</span>
+uv run --python 3.11 pytest      <span class="c"># one run on another version</span></pre></div>
+  <div class="note warn"><b>Pin the version, always.</b> Without <code>--python</code>, uv takes a Python it finds on the machine: on the laptop of this check, the Python 3.12.10 installed there <span class="mk ran">ran</span>. On a machine without one it downloads one, and the newest in <code>uv python list</code> is 3.15.2 <span class="mk ran">ran</span>, which the Databricks Runtime most likely does not have yet <span class="mk unchecked">unchecked</span>.</div>
+  <p>Read the version on the cluster, then write it into <code>uv python pin</code> and <code>requires-python</code>:</p>
+  <div class="code"><div class="bar"><span class="lbl">Databricks notebook</span><span class="st unchecked">unchecked</span><span class="why">runs on the cluster</span><button>copy</button></div>
+<pre>import sys, pyspark
+print(sys.version, pyspark.__version__)</pre></div>
+</section>
+
+<!-- 06 -->
+<section id="choices">
+  <header><span class="n">06</span><h2>The choices</h2></header>
+
+  <h3>A tool: uvx, uv tool install, or a dev dependency</h3>
+  <table class="t">
+    <tr><th>When</th><th>Use</th></tr>
+    <tr><td>a tool you run now and then</td><td><code>uvx</code></td></tr>
+    <tr><td>a tool you use every day, in every repo</td><td><code>uv tool install</code></td></tr>
+    <tr><td>a tool whose version the team and the CI share: pytest, ruff</td><td><code>uv add --dev</code>, then <code>uv run</code></td></tr>
+  </table>
+  <p>The third is the one for the linters of a team project: the version is in the lock, so your ruff is the ruff of the CI. Each tool of the first two gets its own environment, so its dependencies never clash with your code.</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">the tools download from the network; the sqlfluff dialect is unchecked</span><button>copy</button></div>
+<pre><span class="c"># once, nothing installed, from the cache</span>
+uvx ruff check .
+uvx sqlfluff lint models/ --dialect databricks
+uvx --from "pre-commit==4.*" pre-commit run --all-files
+
+<span class="c"># for good, on the PATH</span>
+uv tool install ruff
+uv tool list
+uv tool upgrade --all
+uv tool update-shell              <span class="c"># adds the tools folder to the PATH</span></pre></div>
+
+  <h3>uv pip, or uv add and uv sync</h3>
+  <table class="t">
+    <tr><th></th><th><code>uv pip</code></th><th><code>uv add</code>, <code>uv sync</code></th></tr>
+    <tr><td class="k">Lockfile</td><td>no, unless <code>uv pip compile</code></td><td>yes, always</td></tr>
+    <tr><td class="k">Same environment everywhere</td><td>partly</td><td>fully</td></tr>
+    <tr><td class="k">To learn</td><td>nothing, it is pip</td><td>a little</td></tr>
+    <tr><td class="k">When</td><td>an old repo, a quick fix, a notebook</td><td>every new project</td></tr>
+  </table>
+
+  <h3>Activate, or uv run</h3>
+  <p>You can still activate: <code>.venv\Scripts\activate.ps1</code> in PowerShell <span class="mk ran">ran</span>, <code>source .venv/bin/activate</code> elsewhere, then <code>python …</code>. It works, because <code>.venv</code> is a plain virtual environment. But you lose the check against the lock, and run on a stale environment without noticing. <code>uv run</code> is the safer default. In VS Code, pick <code>.venv</code> as the interpreter.</p>
+
+  <h3>A script without a project</h3>
+  <p>For an ad hoc extract: one file that carries its own dependencies.</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">init --script ran; add --script needs the network</span><button>copy</button></div>
+<pre>uv init --script extract.py --python 3.12
+uv add --script extract.py requests pandas
+uv run extract.py</pre></div>
+  <p>uv writes the dependencies into a comment block at the top of the file, as PEP 723 defines it, so the file stands alone:</p>
+  <div class="code"><div class="bar"><span class="lbl">extract.py, the head</span><span class="st ran">ran</span><button>copy</button></div>
+<pre># /// script
+# requires-python = "&gt;=3.12"
+# dependencies = []
+# ///</pre></div>
+</section>
+
+<!-- 07 -->
+<section id="databricks">
+  <header><span class="n">07</span><h2>In this project: Databricks</h2></header>
+  <p>uv works on the laptop and in the CI, to build the wheel. The cluster gets the <code>.whl</code>, not uv. The newer templates of <code>databricks bundle init default-python</code> generate a uv project, and an older bundle gets the lines by hand <span class="mk unchecked">unchecked</span>.</p>
+  <div class="code"><div class="bar"><span class="lbl">databricks.yml</span><span class="st unchecked">unchecked</span><span class="why">needs a workspace; uv build --wheel ran</span><button>copy</button></div>
+<pre>artifacts:
+  default:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+resources:
+  jobs:
+    sales_pipeline_job:
+      name: sales_pipeline_job
+      tasks:
+        - task_key: main
+          python_wheel_task:
+            package_name: sales_pipeline
+            entry_point: main         <span class="c"># sales_pipeline.main(), from __init__.py</span>
+          libraries:
+            - whl: ./dist/*.whl</pre></div>
+  <p>Local development with <code>databricks-connect</code>, whose version must match the runtime of the cluster:</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">the flags parse; the version pairing is unchecked</span><button>copy</button></div>
+<pre>uv add --group dev "databricks-connect==16.4.*"    <span class="c"># for DBR 16.4 LTS, as an example</span>
+uv run pytest tests/</pre></div>
+
+  <h3>What breaks most often</h3>
+  <p><b><code>databricks-connect</code> and <code>pyspark</code> in one environment.</b> They clash <span class="mk unchecked">unchecked</span>. Keep them in separate groups, and declare the groups as conflicting: then uv refuses to install both, with an error <span class="mk ran">ran</span>.</p>
+  <div class="code"><div class="bar"><span class="lbl">pyproject.toml</span><span class="st ran">ran</span><span class="why">uv lock accepts it; uv sync --group spark fails while dev is on</span><button>copy</button></div>
+<pre>[tool.uv]
+conflicts = [[{ group = "dev" }, { group = "spark" }]]</pre></div>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st ran">ran</span><button>copy</button></div>
+<pre>uv sync                              <span class="c"># dev, with databricks-connect</span>
+uv sync --group spark --no-group dev <span class="c"># the local Spark instead</span></pre></div>
+  <p><b>The libraries the runtime already has</b>, such as pandas, numpy and pyarrow: give them a loose range in <code>dependencies</code>, <code>pandas&gt;=2.0</code>, never a hard pin, or pip on the cluster installs them again <span class="mk unchecked">unchecked</span>.</p>
+  <p><b>Notebooks.</b> On the cluster you still install the wheel with <code>%pip install /Workspace/…/sales_pipeline-0.1.0-py3-none-any.whl</code>. uv is not a first-class tool there, so do not force it in.</p>
+</section>
+
+<!-- 08 -->
+<section id="azure">
+  <header><span class="n">08</span><h2>In this project: Azure DevOps</h2></header>
+  <p>Three rules in the CI: pin the version of uv, sync with <code>uv sync --locked</code>, which fails the pipeline when someone forgot to commit the lock <span class="mk ran">ran</span>, and cache <code>UV_CACHE_DIR</code>.</p>
+  <div class="code"><div class="bar"><span class="lbl">azure-pipelines.yml</span><span class="st unchecked">unchecked</span><span class="why">runs on Azure DevOps; every uv command in it ran or parsed here</span><button>copy</button></div>
+<pre>variables:
+  UV_VERSION: "0.13.10"
+  UV_CACHE_DIR: $(Pipeline.Workspace)/.uv-cache
+
+steps:
+  - script: |
+      curl -LsSf https://astral.sh/uv/$(UV_VERSION)/install.sh | sh
+      echo "##vso[task.prependpath]$HOME/.local/bin"
+    displayName: Install uv
+
+  - task: Cache@2
+    inputs:
+      key: 'uv | "$(Agent.OS)" | uv.lock'
+      path: $(UV_CACHE_DIR)
+    displayName: Cache uv
+
+  - script: uv sync --locked
+    displayName: Install dependencies
+
+  - script: |
+      uv run ruff check .
+      uv run pytest -q --junitxml=test-results.xml
+    displayName: Lint and test
+
+  - script: uv build --wheel
+    displayName: Build wheel
+
+  - script: uv cache prune --ci
+    displayName: Prune cache</pre></div>
+  <p><code>uv cache prune --ci</code> fits the cache for a CI <span class="mk parsed">parsed</span>: it drops the wheels that download fast anyway and keeps the ones built from source, so the cache is smaller and restores faster <span class="mk unchecked">unchecked</span>.</p>
+
+  <h3>A private feed on Azure Artifacts</h3>
+  <p>Name the index in <code>pyproject.toml</code>, and pass the token as an environment variable, never in a file.</p>
+  <div class="code"><div class="bar"><span class="lbl">pyproject.toml</span><span class="st ran">ran</span><span class="why">uv lock accepts it</span><button>copy</button></div>
+<pre>[[tool.uv.index]]
+name = "azure"
+url = "https://pkgs.dev.azure.com/&lt;org&gt;/_packaging/&lt;feed&gt;/pypi/simple/"</pre></div>
+  <div class="code"><div class="bar"><span class="lbl">azure-pipelines.yml</span><span class="st unchecked">unchecked</span><span class="why">the variable names follow the index name, by the documentation</span><button>copy</button></div>
+<pre>- script: uv sync --locked
+  env:
+    UV_INDEX_AZURE_USERNAME: build
+    UV_INDEX_AZURE_PASSWORD: $(System.AccessToken)</pre></div>
+</section>
+
+<!-- 09 -->
+<section id="migration">
+  <header><span class="n">09</span><h2>Migration from requirements.txt</h2></header>
+  <p><code>uv pip</code> takes the commands of pip, faster, without a lockfile and without a project. It is good for the first day in an old repo, and the goal is <code>uv add</code> and <code>uv sync</code>.</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">they install from the network</span><button>copy</button></div>
+<pre>uv venv --python 3.12                                <span class="c"># creates .venv</span>
+uv pip install -r requirements.txt
+uv pip install -e .                                  <span class="c"># editable install</span>
+uv pip freeze
+uv pip compile requirements.in -o requirements.txt   <span class="c"># like pip-tools</span></pre></div>
+
+  <h3>The move, in three commands</h3>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st parsed">parsed</span><span class="why">init --bare ran; add -r ran with --frozen, resolving needs the network</span><button>copy</button></div>
+<pre>uv init --bare                           <span class="c"># only pyproject.toml, nothing overwritten</span>
+uv add -r requirements.txt               <span class="c"># moves the dependencies, writes the lock</span>
+uv add --dev -r requirements-dev.txt</pre></div>
+  <p>Then delete <code>requirements*.txt</code>, or generate it from the lock for the tools that still read it:</p>
+  <div class="code"><div class="bar"><span class="lbl">any shell</span><span class="st ran">ran</span><button>copy</button></div>
+<pre>uv export --no-dev --format requirements.txt -o requirements.txt</pre></div>
+</section>
+
+<!-- 10 -->
+<section id="cheat">
+  <header><span class="n">10</span><h2>The cheat sheet</h2></header>
+  <p>Every command here appears above, with its check.</p>
+  <table class="t cheat">
+    <tr><th>I want to…</th><th>Command</th></tr>
+    <tr><td>start a project that builds a wheel</td><td><code>uv init name --package --python 3.12</code></td></tr>
+    <tr><td>add a package</td><td><code>uv add package</code></td></tr>
+    <tr><td>add a dev package</td><td><code>uv add --dev package</code></td></tr>
+    <tr><td>remove a package</td><td><code>uv remove package</code></td></tr>
+    <tr><td>rebuild the environment after a pull</td><td><code>uv sync</code></td></tr>
+    <tr><td>sync in the CI, and fail on a stale lock</td><td><code>uv sync --locked</code></td></tr>
+    <tr><td>run a script or the tests</td><td><code>uv run python x.py</code>, <code>uv run pytest</code></td></tr>
+    <tr><td>upgrade one package</td><td><code>uv lock --upgrade-package package</code></td></tr>
+    <tr><td>see the dependency tree</td><td><code>uv tree</code></td></tr>
+    <tr><td>see what is outdated</td><td><code>uv tree --outdated</code></td></tr>
+    <tr><td>build the wheel</td><td><code>uv build --wheel</code></td></tr>
+    <tr><td>write a requirements.txt</td><td><code>uv export --no-dev --format requirements.txt -o requirements.txt</code></td></tr>
+    <tr><td>install a Python</td><td><code>uv python install 3.12</code></td></tr>
+    <tr><td>pin the Python of the project</td><td><code>uv python pin 3.12</code></td></tr>
+    <tr><td>run a tool without installing it</td><td><code>uvx ruff check .</code></td></tr>
+    <tr><td>install a tool for good</td><td><code>uv tool install ruff</code></td></tr>
+    <tr><td>update uv</td><td><code>uv self update</code></td></tr>
+    <tr><td>clear the cache</td><td><code>uv cache clean</code></td></tr>
+  </table>
+</section>
+
+<!-- 11 -->
+<section id="pitfalls">
+  <header><span class="n">11</span><h2>The pitfalls</h2></header>
+  <table class="t pit">
+    <tr><th>Pitfall</th><th>What goes wrong</th><th>Instead</th></tr>
+    <tr><td class="k"><code>pip install</code> next to <code>uv add</code></td><td>The next <code>uv sync</code> removes every package that is not in the lock <span class="mk ran">ran</span>.</td><td><code>uv add</code>, always.</td></tr>
+    <tr><td class="k">No Python version</td><td>uv takes a Python it finds, and on a new machine the newest download, 3.15.2, which the runtime does not have.</td><td><code>--python</code> and <code>uv python pin</code>, set to the runtime.</td></tr>
+    <tr><td class="k"><code>pyproject.toml</code> without <code>uv.lock</code></td><td>The CI with <code>--locked</code> fails <span class="mk ran">ran</span>. Without <code>--locked</code>, every build may resolve other versions.</td><td>Commit both, in the same commit.</td></tr>
+    <tr><td class="k"><code>pyspark</code> in <code>dependencies</code></td><td>It goes into the wheel <span class="mk ran">ran</span> and clashes with the Spark of the cluster.</td><td>A group.</td></tr>
+    <tr><td class="k">uv not pinned in the CI</td><td>uv is 0.x, and a minor version can change behaviour.</td><td>Pin <code>UV_VERSION</code>, upgrade on purpose, with Renovate or Dependabot.</td></tr>
+    <tr><td class="k"><code>uv.lock</code> edited by hand</td><td>The lock no longer matches what uv resolves.</td><td>Resolve <code>pyproject.toml</code>, then <code>uv lock</code>.</td></tr>
+    <tr><td class="k">The repo in OneDrive</td><td>A <code>.venv</code> in a folder OneDrive syncs is slow and gets locked <span class="mk unchecked">unchecked</span>.</td><td>Keep the repo outside OneDrive, or point <code>UV_PROJECT_ENVIRONMENT</code> at a local folder <span class="mk ran">ran</span>.</td></tr>
+  </table>
+</section>
+
+<!-- 12 -->
+<section id="smoke">
+  <header><span class="n">12</span><h2>The smoke test</h2></header>
+  <p>Five minutes on a new laptop. Windows PowerShell 5.1 has no <code>&amp;&amp;</code>, so the PowerShell version checks <code>$?</code>.</p>
+  <div class="code"><div class="bar"><span class="lbl">PowerShell</span><span class="st parsed">parsed</span><span class="why">ran offline, except uv add --dev pytest, which needs the network</span><button>copy</button></div>
+<pre>uv init demo --package --python 3.12
+cd demo
+uv add --dev pytest
+uv run python -c "import sys; print(sys.version_info[:2])"
+<span class="c"># expected: (3, 12)</span>
+uv sync --locked; if ($?) { "OK" }
+<span class="c"># expected: OK</span></pre></div>
+  <div class="code"><div class="bar"><span class="lbl">bash</span><span class="st parsed">parsed</span><span class="why">ran offline, except uv add --dev pytest, which needs the network</span><button>copy</button></div>
+<pre>uv init demo --package --python 3.12 &amp;&amp; cd demo
+uv add --dev pytest
+uv run python -c "import sys; print(sys.version_info[:2])"
+<span class="c"># expected: (3, 12)</span>
+uv sync --locked &amp;&amp; echo OK
+<span class="c"># expected: OK</span></pre></div>
+</section>
+
+<!-- 13 -->
+<section id="checks">
+  <header><span class="n">13</span><h2>The checks</h2></header>
+  <p>The checks ran on uv 0.13.10, on Windows 11 with PowerShell 5.1 and Git Bash, on 2026-12-12, with <code>--offline</code>, on throwaway projects outside the repo. Nothing was downloaded, and no tool, Python or global package was installed.</p>
+  <div class="tiles">
+    <div class="tile ran"><span class="st ran">ran</span><div class="v">8</div><p>code blocks that ran and gave what the page shows</p></div>
+    <div class="tile parsed"><span class="st parsed">parsed</span><div class="v">13</div><p>code blocks whose commands and flags are in the help</p></div>
+    <div class="tile unchecked"><span class="st unchecked">unchecked</span><div class="v">6</div><p>code blocks from the documentation only</p></div>
+  </div>
+
+  <h3>What the runs showed</h3>
+  <table class="t">
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td class="k"><code>uv init --package</code></td><td>writes <code>requires-python = "&gt;=3.12"</code> with no upper bound, the entry point <code>sales_pipeline:main</code> in <code>__init__.py</code>, and <code>uv_build&gt;=0.13.10,&lt;0.14.0</code> as the build backend</td></tr>
+    <tr><td class="k"><code>uv init</code> without <code>--python</code></td><td>took the Python 3.12.10 of the laptop; <code>uv python list</code> shows 3.15.2 as the newest download</td></tr>
+    <tr><td class="k"><code>uv sync</code>, <code>--no-dev</code></td><td>installs the dev group by default; <code>--no-dev</code> removes it</td></tr>
+    <tr><td class="k"><code>uv pip install</code>, then <code>uv sync</code></td><td>the sync removed the package installed with <code>uv pip</code></td></tr>
+    <tr><td class="k"><code>uv sync --locked</code> on a stale lock</td><td>failed: the lockfile records another version than <code>pyproject.toml</code></td></tr>
+    <tr><td class="k">a wheel with a dependency, an extra and two groups</td><td>its METADATA lists the dependency and the extra, not the groups</td></tr>
+    <tr><td class="k"><code>conflicts</code>, <code>[[tool.uv.index]]</code></td><td>loaded without a warning, while an unknown key gives one; <code>uv sync --group spark</code> fails while dev is on</td></tr>
+    <tr><td class="k"><code>UV_PROJECT_ENVIRONMENT</code></td><td>the environment was created in the folder it names, with no <code>.venv</code> in the project</td></tr>
+    <tr><td class="k"><code>uv generate-shell-completion</code></td><td>not in the help, but it runs, and the completion loads in PowerShell</td></tr>
+    <tr><td class="k">Windows PowerShell 5.1</td><td>has no <code>&amp;&amp;</code>: the smoke test uses <code>if ($?)</code></td></tr>
+  </table>
+
+  <h3>What was not run, and why</h3>
+  <table class="t">
+    <tr><th>What</th><th>Why</th></tr>
+    <tr><td>the installers, winget</td><td>they download from the network</td></tr>
+    <tr><td><code>uv add</code>, <code>uv lock --upgrade</code>, <code>uv tree --outdated</code>, <code>uvx</code>, <code>uv pip install</code> from the index</td><td>they ask the package index</td></tr>
+    <tr><td><code>uv python install</code>, <code>uv self update</code>, <code>uv tool install</code>, <code>uv cache clean</code></td><td>they change the machine</td></tr>
+    <tr><td><code>databricks.yml</code>, the notebook check, the runtime rules</td><td>they need a workspace and a cluster</td></tr>
+    <tr><td><code>azure-pipelines.yml</code>, the feed credentials</td><td>they run on Azure DevOps</td></tr>
+    <tr><td>the speed, the one lock for every platform, what <code>prune --ci</code> keeps</td><td>from the documentation of Astral</td></tr>
+  </table>
+</section>
+
+<!-- 14 -->
+<section id="sources">
+  <header><span class="n">14</span><h2>The sources</h2></header>
+  <ul class="src">
+    <li><b>uv 0.13.10 on this machine</b>, its <code>--help</code> and the runs above, 2026-12-12: every block marked ran or parsed.</li>
+    <li><b>uv documentation</b>, <a href="https://docs.astral.sh/uv/">docs.astral.sh/uv</a>: the uv facts marked unchecked.</li>
+    <li><b>uv releases</b>, <a href="https://github.com/astral-sh/uv/releases">github.com/astral-sh/uv/releases</a>: the version line, and what changes between minor versions.</li>
+    <li><b>Databricks documentation</b>, <a href="https://docs.databricks.com/">docs.databricks.com</a>: bundles, Databricks Connect, the runtime versions.</li>
+    <li><b>Azure Pipelines documentation</b>, <a href="https://learn.microsoft.com/azure/devops/pipelines/">learn.microsoft.com/azure/devops/pipelines</a>: the Cache task and the predefined variables.</li>
+  </ul>
+</section>
+
+<footer>Written by the manual skill for uv 0.13.10. Write it again when the project moves to a new minor version of uv.</footer>
+
+</main>
+<script>
+document.querySelectorAll('.code button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = b.closest('.code').querySelector('pre').innerText;
+    navigator.clipboard.writeText(text).then(function () {
+      b.textContent = 'copied'; b.classList.add('done');
+      setTimeout(function () { b.textContent = 'copy'; b.classList.remove('done'); }, 1600);
+    });
+  });
+});
+</script>
+</body>
+</html>

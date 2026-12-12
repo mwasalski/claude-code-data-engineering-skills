@@ -2,7 +2,7 @@
 
 ![The incident report of a failed run, one of the pages these skills write](docs/hero.png)
 
-16 Claude Code skills for the work of a data engineer beyond writing code: profiling a new source, investigating a failed pipeline, building the metadata, reviewing changes, documenting, and keeping the platform clean. Most of them end in a web page you can read and share.
+17 Claude Code skills for the work of a data engineer beyond writing code: profiling a new source, investigating a failed pipeline, building the metadata, reviewing changes, documenting, learning a new tool, and keeping the platform clean. Most of them end in a web page you can read and share.
 
 ⭐ If these skills help you, star the repository so other data engineers can find them too.
 
@@ -61,6 +61,7 @@ To get new versions, pull the repo and copy the skills again, or update the plug
 **When the project grows**
 - [knowledge-refresh](skills/knowledge-refresh/SKILL.md): the knowledge Claude Code reads, checked against the code and the data.
 - [migration](skills/migration/SKILL.md): an old estate of jobs and tables, inventoried, rated and planned into waves.
+- [manual](skills/manual/SKILL.md): a manual for one tool or topic, written for your stack, every command checked.
 
 The seven from the video are profile, metadata, incident, toolkit, data-product, pr-review and big-review. In the video the incident skill is called `/incidents`.
 

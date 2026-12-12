@@ -8,7 +8,7 @@
     {
       "name": "data-engineering",
       "source": "./",
-      "description": "16 Claude Code skills for data engineers: profile, contract, metadata, incident, quality, reconcile, impact, toolkit, data product, docs, pull request review, big review, cost review, test data, knowledge refresh and migration."
+      "description": "17 Claude Code skills for data engineers: profile, contract, metadata, incident, quality, reconcile, impact, toolkit, data product, docs, pull request review, big review, cost review, test data, knowledge refresh, migration and manual."
     }
   ]
 }
